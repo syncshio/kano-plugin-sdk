@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, dirname, posix, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { HOST_EXPORTS } from './host-names'
 import type { PluginManifest } from './manifest/plugin-manifest'
 import { asRuntimePluginManifest, validateRuntimePluginManifest } from './manifest/validate'
@@ -70,14 +72,38 @@ function createHostBridgeModule(globalKey: 'vue' | 'host', exportNames: readonly
     if (name === 'default' || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) return
     lines.push(`const _v${idx} = mod[${JSON.stringify(name)}]; export { _v${idx} as ${name} };`)
   })
+  lines.push(
+    "if (import.meta.hot) { import.meta.hot.on('vite:afterUpdate', () => { globalThis.dispatchEvent?.(new CustomEvent('kano:plugin-hmr-updated')); }); }"
+  )
   lines.push('export default mod;')
   return lines.join('\n')
 }
 
-async function detectViteMajor(): Promise<number> {
+export async function importPeerFromProject<T = unknown>(
+  root: string,
+  specifier: string
+): Promise<T> {
+  const anchors = [
+    resolve(root, 'package.json'),
+    ...(process.env.KANO_PLUGIN_PEER_ANCHOR ? [resolve(process.env.KANO_PLUGIN_PEER_ANCHOR)] : []),
+    resolve(process.cwd(), 'package.json')
+  ]
+  for (const anchor of anchors) {
+    if (!existsSync(anchor)) continue
+    try {
+      const req = createRequire(anchor)
+      const resolved = req.resolve(specifier)
+      return (await import(pathToFileURL(resolved).href)) as T
+    } catch {
+      // try next anchor
+    }
+  }
+  return (await import(specifier)) as T
+}
+
+async function detectViteMajor(root: string): Promise<number> {
   try {
-    const modName = 'vite'
-    const viteMod = (await import(modName)) as { version?: string }
+    const viteMod = await importPeerFromProject<{ version?: string }>(root, 'vite')
     const major = Number(viteMod.version?.split('.')[0])
     return Number.isFinite(major) && major > 0 ? major : 8
   } catch {
@@ -85,8 +111,8 @@ async function detectViteMajor(): Promise<number> {
   }
 }
 
-async function loadVueExports(): Promise<string[]> {
-  const vueMod = (await import('vue')) as Record<string, unknown>
+async function loadVueExports(root: string): Promise<string[]> {
+  const vueMod = await importPeerFromProject<Record<string, unknown>>(root, 'vue')
   return Object.keys(vueMod).filter((key) => key !== 'default' && key !== '__esModule')
 }
 
@@ -133,14 +159,11 @@ async function resolveAutoPostcss(
   ])
   if (!tailwindConfigPath) return undefined
   try {
-    const twModName = 'tailwindcss'
-    const apModName = 'autoprefixer'
-    const twMod = (await import(twModName)) as {
-      default?: (cfg: unknown) => unknown
-    }
-    const apMod = (await import(apModName)) as {
-      default?: () => unknown
-    }
+    const twMod = await importPeerFromProject<{ default?: (cfg: unknown) => unknown }>(
+      root,
+      'tailwindcss'
+    )
+    const apMod = await importPeerFromProject<{ default?: () => unknown }>(root, 'autoprefixer')
     const tailwindcss = twMod.default ?? (twMod as unknown as (cfg: unknown) => unknown)
     const autoprefixer = apMod.default ?? (apMod as unknown as () => unknown)
     return {
@@ -210,25 +233,10 @@ export function kanoPlugin(options: KanoVitePluginOptions = {}): KanoVitePlugin[
         ? resolve(resolvedRoot, options.entry)
         : resolveDefaultPluginEntry(resolvedRoot)
 
-      const extraPlugins: KanoVitePlugin[] = []
-      if (!hasUserVitePlugin(userConfig.plugins, 'vite:vue')) {
-        try {
-          const vuePkgName = '@vitejs/plugin-vue'
-          const vuePluginMod = (await import(vuePkgName)) as {
-            default?: () => KanoVitePlugin
-          }
-          if (typeof vuePluginMod.default === 'function') {
-            extraPlugins.push(vuePluginMod.default())
-          }
-        } catch {
-          // Allow projects without Vue SFCs or where plugin-vue is registered externally.
-        }
-      }
       const autoCss = await resolveAutoPostcss(resolvedRoot, userConfig)
 
       if (env.command === 'serve') {
         return {
-          ...(extraPlugins.length ? { plugins: extraPlugins } : {}),
           ...(autoCss ? { css: autoCss } : {}),
           server: {
             host: '127.0.0.1',
@@ -237,7 +245,7 @@ export function kanoPlugin(options: KanoVitePluginOptions = {}): KanoVitePlugin[
             cors: true
           },
           optimizeDeps: {
-            exclude: ['vue', '@syncshio/kano-plugin-sdk/host']
+            exclude: ['vue', '@syncshio/kano-plugin-sdk', '@syncshio/kano-plugin-sdk/host']
           }
         }
       }
@@ -258,10 +266,9 @@ export function kanoPlugin(options: KanoVitePluginOptions = {}): KanoVitePlugin[
           }
         }
       }
-      const viteMajor = await detectViteMajor()
+      const viteMajor = await detectViteMajor(resolvedRoot)
 
       return {
-        ...(extraPlugins.length ? { plugins: extraPlugins } : {}),
         ...(autoCss ? { css: autoCss } : {}),
         define: {
           'process.env.NODE_ENV': '"production"'
@@ -333,7 +340,7 @@ export function kanoPlugin(options: KanoVitePluginOptions = {}): KanoVitePlugin[
     },
     async load(id) {
       if (id === VIRTUAL_VUE_ID) {
-        const vueExports = await loadVueExports()
+        const vueExports = await loadVueExports(resolvedRoot)
         return createHostBridgeModule('vue', vueExports)
       }
       if (id === VIRTUAL_SDK_HOST_ID) {

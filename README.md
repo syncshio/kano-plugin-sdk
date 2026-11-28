@@ -39,11 +39,12 @@ npm run dev
 ### 1. `vite.config.ts`
 
 ```ts
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { kanoPlugin } from '@syncshio/kano-plugin-sdk/vite'
 
 export default defineConfig({
-  plugins: [kanoPlugin()]
+  plugins: [vue(), kanoPlugin()]
 })
 ```
 
@@ -55,7 +56,10 @@ import { kanoTailwindPreset } from '@syncshio/kano-plugin-sdk/tailwind'
 /** @type {import('tailwindcss').Config} */
 export default {
   presets: [kanoTailwindPreset],
-  content: ['./src/**/*.{ts,vue}']
+  content: {
+    relative: true,
+    files: ['./src/**/*.{ts,vue}']
+  }
 }
 ```
 
@@ -63,7 +67,7 @@ export default {
 
 ```json
 {
-  "$schema": "./node_modules/@syncshio/kano-plugin-sdk/schemas/plugin-manifest.schema.json",
+  "$schema": "./node_modules/@syncshio/kano-plugin-sdk/src/schemas/plugin-manifest.schema.json",
   "manifestVersion": 1,
   "id": "my-plugin",
   "name": "示例工具",

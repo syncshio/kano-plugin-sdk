@@ -8,7 +8,7 @@ import {
   packPluginDirectory,
   resolveDefaultPluginEntry
 } from './package-check'
-import { kanoPlugin } from './vite'
+import { importPeerFromProject, kanoPlugin } from './vite'
 
 interface DevBridgeFile {
   port: number
@@ -120,6 +120,15 @@ async function runCheck(root: string, requireDist: boolean): Promise<boolean> {
   return true
 }
 
+async function loadOptionalVuePlugin(root: string): Promise<unknown[]> {
+  try {
+    const mod = await importPeerFromProject<{ default?: () => unknown }>(root, '@vitejs/plugin-vue')
+    return typeof mod.default === 'function' ? [mod.default()] : []
+  } catch {
+    return []
+  }
+}
+
 async function runBuild(root: string, sourcemap: boolean): Promise<void> {
   const precheck = await checkPluginProject(root, {
     requireDist: false,
@@ -128,14 +137,16 @@ async function runBuild(root: string, sourcemap: boolean): Promise<void> {
   if (!precheck.valid) {
     throw new Error(precheck.errors.join('\n'))
   }
-  const viteModName = 'vite'
-  const { build } = (await import(viteModName)) as {
+  const { build } = await importPeerFromProject<{
     build: (cfg: Record<string, unknown>) => Promise<unknown>
-  }
+  }>(root, 'vite')
   const useConfig = hasUserViteConfig(root)
+  const vuePlugins = useConfig ? [] : await loadOptionalVuePlugin(root)
   await build({
     root,
-    ...(useConfig ? {} : { configFile: false, plugins: kanoPlugin({ sourcemap }) }),
+    ...(useConfig
+      ? {}
+      : { configFile: false, plugins: [...vuePlugins, ...kanoPlugin({ sourcemap })] }),
     build: { sourcemap }
   })
   const postcheck = await checkPluginProject(root, {
@@ -159,22 +170,25 @@ async function runDev(root: string, portFlag?: number, noConnect = false): Promi
     throw new Error(precheck.errors.join('\n'))
   }
 
-  const viteModName = 'vite'
-  const { createServer } = (await import(viteModName)) as {
+  const { createServer } = await importPeerFromProject<{
     createServer: (cfg: Record<string, unknown>) => Promise<{
       listen: (port?: number) => Promise<void>
       close: () => Promise<void>
       resolvedUrls?: { local?: string[] }
       httpServer?: { address: () => { port?: number } | string | null }
     }>
-  }
+  }>(root, 'vite')
 
   const useConfig = hasUserViteConfig(root)
+  const vuePlugins = useConfig ? [] : await loadOptionalVuePlugin(root)
   const server = await createServer({
     root,
     ...(useConfig
       ? {}
-      : { configFile: false, plugins: kanoPlugin({ allowPrereleaseVersion: true }) }),
+      : {
+          configFile: false,
+          plugins: [...vuePlugins, ...kanoPlugin({ allowPrereleaseVersion: true })]
+        }),
     server: {
       host: '127.0.0.1',
       ...(portFlag ? { port: portFlag } : {})

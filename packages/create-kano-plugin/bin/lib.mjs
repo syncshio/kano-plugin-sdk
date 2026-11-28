@@ -80,7 +80,7 @@ function buildCommonFiles({ pluginId, displayName, packageName, author, template
   }
 
   const manifest = {
-    $schema: './node_modules/@syncshio/kano-plugin-sdk/schemas/plugin-manifest.schema.json',
+    $schema: './node_modules/@syncshio/kano-plugin-sdk/src/schemas/plugin-manifest.schema.json',
     manifestVersion: 1,
     id: pluginId,
     name: displayName,
@@ -131,15 +131,26 @@ function buildCommonFiles({ pluginId, displayName, packageName, author, template
   files.set('.gitignore', ['node_modules', 'dist', '*.tgz', '*.log', '.DS_Store', ''].join('\n'))
   files.set(
     'vite.config.ts',
-    [
-      "import { defineConfig } from 'vite'",
-      "import { kanoPlugin } from '@syncshio/kano-plugin-sdk/vite'",
-      '',
-      'export default defineConfig({',
-      '  plugins: [kanoPlugin()]',
-      '})',
-      ''
-    ].join('\n')
+    hasUi
+      ? [
+          "import vue from '@vitejs/plugin-vue'",
+          "import { defineConfig } from 'vite'",
+          "import { kanoPlugin } from '@syncshio/kano-plugin-sdk/vite'",
+          '',
+          'export default defineConfig({',
+          '  plugins: [vue(), kanoPlugin()]',
+          '})',
+          ''
+        ].join('\n')
+      : [
+          "import { defineConfig } from 'vite'",
+          "import { kanoPlugin } from '@syncshio/kano-plugin-sdk/vite'",
+          '',
+          'export default defineConfig({',
+          '  plugins: [kanoPlugin()]',
+          '})',
+          ''
+        ].join('\n')
   )
   files.set(
     'tsconfig.json',
@@ -198,7 +209,10 @@ function buildCommonFiles({ pluginId, displayName, packageName, author, template
         "/** @type {import('tailwindcss').Config} */",
         'export default {',
         '  presets: [kanoTailwindPreset],',
-        "  content: ['./src/**/*.{ts,vue}']",
+        '  content: {',
+        '    relative: true,',
+        "    files: ['./src/**/*.{ts,vue}']",
+        '  }',
         '}',
         ''
       ].join('\n')

@@ -77,11 +77,12 @@ my-plugin/
 
 ```ts
 // vite.config.ts
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { kanoPlugin } from '@syncshio/kano-plugin-sdk/vite'
 
 export default defineConfig({
-  plugins: [kanoPlugin()]
+  plugins: [vue(), kanoPlugin()]
 })
 ```
 
@@ -94,7 +95,10 @@ import { kanoTailwindPreset } from '@syncshio/kano-plugin-sdk/tailwind'
 /** @type {import('tailwindcss').Config} */
 export default {
   presets: [kanoTailwindPreset],
-  content: ['./src/**/*.{ts,vue}']
+  content: {
+    relative: true,
+    files: ['./src/**/*.{ts,vue}']
+  }
 }
 ```
 

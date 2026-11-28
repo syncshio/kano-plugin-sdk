@@ -70,6 +70,14 @@ declare module 'node:url' {
   export function pathToFileURL(path: string): URL
 }
 
+declare module 'node:module' {
+  export interface NodeRequire {
+    (id: string): unknown
+    resolve(id: string): string
+  }
+  export function createRequire(filename: string | URL): NodeRequire
+}
+
 declare module 'node:os' {
   export function homedir(): string
   export function tmpdir(): string

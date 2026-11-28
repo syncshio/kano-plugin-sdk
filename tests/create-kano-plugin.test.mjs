@@ -32,7 +32,7 @@ test('scaffolds all 3 plugin templates and passes checkPluginProject validation'
       const manifest = JSON.parse(readFileSync(path.join(targetDir, 'plugin.json'), 'utf8'))
       assert.equal(
         manifest.$schema,
-        './node_modules/@syncshio/kano-plugin-sdk/schemas/plugin-manifest.schema.json'
+        './node_modules/@syncshio/kano-plugin-sdk/src/schemas/plugin-manifest.schema.json'
       )
 
       const check = await checkPluginProject(targetDir, {

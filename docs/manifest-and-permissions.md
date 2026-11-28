@@ -6,7 +6,7 @@
 
 ```json
 {
-  "$schema": "./node_modules/@syncshio/kano-plugin-sdk/schemas/plugin-manifest.schema.json",
+  "$schema": "./node_modules/@syncshio/kano-plugin-sdk/src/schemas/plugin-manifest.schema.json",
   "manifestVersion": 1,
   "id": "example-plugin",
   "name": "Example Plugin",
