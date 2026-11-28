@@ -1,0 +1,65 @@
+/**
+ * Kano Theme Token Reference (@syncshio/kano-plugin-sdk/styles/tokens.css)
+ *
+ * Kano's host renderer provides all --kano-* custom properties, Lucide icon classes (i-lucide-*),
+ * and shared layout classes (.kano-card, .kano-settings-group, .kano-settings-row,
+ * .kano-field-label, .kano-field-hint, .kano-section-title, .kano-page-title, .kano-icon-button).
+ *
+ * You do NOT need to bundle this file in production; import it only for IDE CSS variable completion
+ * or standalone CSS previews.
+ */
+:root {
+  --kano-surface-shell: #f3f3f5;
+  --kano-surface-nav: #f7f7f8;
+  --kano-surface-workspace: #ffffff;
+  --kano-surface-group: #ffffff;
+  --kano-surface-subtle: #f7f7f8;
+  --kano-surface-inset: #f1f1f4;
+  --kano-surface-overlay: #ffffff;
+
+  --kano-bg-base: #ffffff;
+  --kano-bg-secondary: #f7f7f8;
+  --kano-bg-tertiary: #f1f1f4;
+  --kano-bg-hover: rgba(24, 24, 27, 0.04);
+  --kano-bg-active: rgba(24, 24, 27, 0.075);
+  --kano-bg-selected: rgba(24, 24, 27, 0.075);
+  --kano-bg-selected-hover: rgba(24, 24, 27, 0.1);
+  --kano-bg-pressed: rgba(24, 24, 27, 0.12);
+
+  --kano-text-base: #242426;
+  --kano-text-secondary: #626269;
+  --kano-text-description: #85858b;
+  --kano-text-muted: #6b6b73;
+  --kano-text-link: #4552c7;
+
+  --kano-border: rgb(24 24 27 / 11%);
+  --kano-border-light: rgb(24 24 27 / 7%);
+  --kano-border-control: #d7d7dc;
+  --kano-border-control-hover: #bcbcc4;
+
+  --kano-action-bg: #242426;
+  --kano-action-fg: #ffffff;
+  --kano-action-hover: #36363a;
+  --kano-accent: #5865f2;
+  --kano-accent-foreground: #ffffff;
+  --kano-focus-ring: #777780;
+
+  --kano-success: #3e704a;
+  --kano-warning: #7b5d39;
+  --kano-danger: #9d433b;
+  --kano-info: #4552c7;
+  --kano-success-dot: #3e704a;
+  --kano-warning-dot: #c28b30;
+  --kano-danger-dot: #c94a40;
+  --kano-running-dot: #3e704a;
+
+  --kano-radius-sm: 6px;
+  --kano-radius-md: 8px;
+  --kano-radius-menu: 12px;
+  --kano-radius-lg: 16px;
+  --kano-radius-dialog: 20px;
+  --kano-radius-pill: 999px;
+
+  --kano-font-weight-heading: 600;
+  --kano-font-content: 0.9375rem;
+}

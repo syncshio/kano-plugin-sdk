@@ -6,6 +6,7 @@
 
 ```json
 {
+  "$schema": "./node_modules/@syncshio/kano-plugin-sdk/schemas/plugin-manifest.schema.json",
   "manifestVersion": 1,
   "id": "example-plugin",
   "name": "Example Plugin",
@@ -15,8 +16,8 @@
   "homepage": "https://example.com/example-plugin",
   "keywords": ["kano-plugin", "example"],
   "engines": {
-    "kano": "^1.0.3",
-    "pluginSdk": "^1.1.0"
+    "kano": "^1.0.4",
+    "pluginSdk": "^1.3.0"
   },
   "runtime": {
     "entry": "./dist/entry.js",
@@ -24,6 +25,7 @@
   },
   "permissions": {
     "storage": true,
+    "gallery": true,
     "fs": ["read", "write"],
     "http": true,
     "git": true,
@@ -48,6 +50,7 @@
 
 | 字段              | 类型                        | 必填 | 说明                                                                                                 |
 | ----------------- | --------------------------- | ---- | ---------------------------------------------------------------------------------------------------- |
+| `$schema`         | `string`                    | 否   | JSON Schema 引用路径，用于编辑器自动补全与静态校验                                                   |
 | `manifestVersion` | `1`                         | 是   | 清单格式版本，当前固定为整数 `1`                                                                     |
 | `id`              | `string`                    | 是   | 插件唯一标识，匹配 `^[a-z0-9][a-z0-9-]*$`（小写字母、数字和连字符）                                  |
 | `name`            | `string`                    | 是   | 面向用户的插件展示名称，非空字符串                                                                   |
@@ -94,6 +97,7 @@
 | `shell`          | `Array<'openExternal' \| 'openFolder' \| 'showItemInFolder'>` | 控制 `api.shell` 对应方法以及声明式 `PluginAppAction` 的 `url`（需 `openExternal`）和 `folder`（需 `showItemInFolder`）跳转  |
 | `storage`        | `boolean`                                                     | 控制 `api.storage` 插件持久化键值存储（`api.settings` 不依赖此权限）                                                         |
 | `systemMetrics`  | `boolean`                                                     | 控制 `api.system` 读取与订阅当前执行端 CPU、内存与 GPU 硬件状态                                                              |
+| `gallery`        | `boolean`                                                     | 控制 `api.gallery` 访问执行端 SQLite 媒体索引、多维筛选、收藏/标签与批量图库文件操作（需 `pluginSdk: "^1.3.0"`）             |
 | `launchPipeline` | `boolean`                                                     | 允许 `launchParticipant` 参与全局或其他插件的应用启动管道（仅处理本插件应用时无需此权限）                                    |
 
 ### `permissions.fs` 读写方法映射
@@ -104,7 +108,7 @@
 ### 权限边界说明
 
 - **能力声明与透明披露**：`permissions` 用于向用户清晰说明插件所需能力并在 SDK 门面层执行调用校验，不构成操作系统级强隔离沙箱。
-- **遵循最小权限原则**：仅声明插件实际使用的能力；第三方插件应统一通过上述公开语义化门面开发，不得调用内部保留的 `api.rpc` 接口。
+- **遵循最小权限原则**：仅声明插件实际使用的能力；正式发布至插件市场的社区包仅允许调用公开语义化门面（`api.rpc` 在本地开发者模式下放行供实验联调并输出提示，但在市场社区包中会被拦截）。
 
 ## 声明式插件设置（`settings`）
 

@@ -59,6 +59,10 @@
     }
   },
   "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
     "manifestVersion": {
       "type": "integer",
       "const": 1
@@ -252,6 +256,10 @@
         },
         "storage": {
           "type": "boolean"
+        },
+        "gallery": {
+          "type": "boolean",
+          "description": "使用执行端媒体索引与批量图库整理能力"
         }
       }
     },

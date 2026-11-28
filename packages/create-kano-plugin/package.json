@@ -1,0 +1,27 @@
+{
+  "name": "@syncshio/create-kano-plugin",
+  "version": "1.0.0",
+  "description": "Scaffold a Kano plugin project with Vite, Tailwind preset, test utilities, and CI workflows",
+  "type": "module",
+  "bin": {
+    "create-kano-plugin": "./bin/index.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "keywords": [
+    "kano",
+    "kano-plugin",
+    "scaffold",
+    "create"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
+  },
+  "license": "MIT"
+}

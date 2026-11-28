@@ -11,6 +11,7 @@ export { LAUNCH_CHECK_ACTION_IDS } from './contracts/launch'
 export type * from './contracts/launch-pipeline'
 export type * from './contracts/output-gallery'
 export { OutputGallery, connectOutputGallery } from './contracts/output-gallery'
+export type * from './contracts/gallery'
 export type * from './contracts/params'
 export type * from './contracts/providers'
 export type * from './contracts/session'
@@ -25,6 +26,19 @@ export {
   validateParamRules
 } from './helpers/params'
 export type { ParamIssue } from './helpers/params'
+export * from './helpers/errors'
+export * from './helpers/files'
+export * from './helpers/composables'
+export {
+  resolvePath,
+  isWindowsPlatform,
+  selectLaunchCapability,
+  parseShellArgs,
+  getRuntimePackageVersion,
+  getPythonProbeDetails,
+  buildLocalWebviewUrl,
+  createLaunchCheck
+} from './helpers/launch-pure'
 
 export type * from './contracts/app-context'
 export type * from './contracts/models'

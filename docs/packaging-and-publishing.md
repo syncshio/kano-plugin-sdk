@@ -1,19 +1,26 @@
 # 构建、调试与发布规范
 
-Kano 客户端直接加载预构建的插件产物，不会在用户设备上安装依赖或执行源码编译。本指南说明如何组织插件包结构、配置构建工具、本地调试以及通过 npm Registry 分发插件。
+Kano 客户端在生产环境中直接加载预构建的插件产物，在开发者模式下同时支持连接本地 Vite DevServer（HMR 热更新）、链接任意本地源码产物目录，以及导入本地 `.tgz` 测试归档。
 
-## 插件包目录结构
+## 推荐项目结构
 
-发布或本地加载的插件包根目录结构示例如下：
+使用 `npm create @syncshio/kano-plugin@latest my-plugin` 生成的标准结构如下：
 
 ```text
 my-plugin/
 ├── package.json
 ├── plugin.json
-└── dist/
-    ├── entry.js        # 对应 plugin.json 中的 runtime.entry
-    ├── style.css       # 可选，对应 plugin.json 中的 runtime.style
-    └── assets/         # 可选，相对引用的 chunk、图标、图片或字体
+├── vite.config.ts
+├── tailwind.config.js
+├── vitest.config.ts
+├── src/
+│   ├── entry.ts
+│   ├── style.css
+│   ├── ToolPage.vue
+│   └── ToolPage.test.ts
+└── dist/               # kano-plugin build 生成
+    ├── entry.js
+    └── style.css
 ```
 
 ## `package.json` 要求
@@ -25,117 +32,126 @@ my-plugin/
   "description": "Kano 示例插件",
   "type": "module",
   "keywords": ["kano-plugin"],
-  "files": ["plugin.json", "dist", "README.md"],
+  "files": ["plugin.json", "dist"],
+  "kano": {
+    "manifest": "plugin.json"
+  },
+  "scripts": {
+    "dev": "kano-plugin dev",
+    "build": "kano-plugin build",
+    "check": "kano-plugin check",
+    "pack": "kano-plugin pack",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run"
+  },
   "peerDependencies": {
     "vue": "^3.4.0"
   },
   "devDependencies": {
-    "@syncshio/kano-plugin-sdk": "^1.1.0",
-    "@vitejs/plugin-vue": "^6.0.0",
-    "typescript": "^5.9.0",
-    "vite": "^8.0.0",
-    "vue": "^3.4.30"
-  },
-  "scripts": {
-    "build": "vite build --config vite.config.mjs",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+    "@syncshio/kano-plugin-sdk": "^1.3.0",
+    "@vitejs/plugin-vue": "^6.0.9",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.39",
+    "tailwindcss": "^3.4.4",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.1",
+    "vitest": "^5.0.2",
+    "vue": "^3.5.42",
+    "vue-tsc": "^3.3.11"
   }
 }
 ```
 
-### 必须遵守的包约束
+### 必须遵守的包约束（`kano-plugin check` 自动检查）
 
-1. **版本号一致**：`package.json` 中的 `version` 必须与 `plugin.json` 中的 `version` 完全一致，且发布到插件市场时必须为标准 `major.minor.patch` 稳定版本（不支持预发布标签）。
-2. **禁止声明运行时依赖**：`dependencies` 和 `optionalDependencies` 必须为空（或省略）；除 `vue` 与 `@syncshio/kano-plugin-sdk/host` 外，插件使用的所有第三方库都必须在构建阶段打包进 `dist/`。
-3. **`peerDependencies` 限制**：仅允许声明 `vue`（用于与宿主共享 Vue 运行时），包含其他条目的包将被拒绝加载。
-4. **市场检索关键词**：`package.json` 与 `plugin.json` 的 `keywords` 中均应包含 `"kano-plugin"`，以便在插件市场中被搜索发现。
-5. **不执行安装脚本**：客户端安装插件时不会运行 `preinstall` / `install` / `postinstall` 等 npm 生命周期脚本。
-6. **归档文件规范**：分发包内仅允许普通文件，不得包含符号链接、特殊文件、重复路径或路径穿越。
+1. **版本号一致**：`package.json` 与 `plugin.json` 的 `version` 必须一致，且正式构建/发布时为严格 `major.minor.patch` 稳定版本。
+2. **禁止运行时依赖**：`dependencies` 和 `optionalDependencies` 必须省略或为空；需要随插件分发的纯前端工具库请放入 `devDependencies`，由 Vite 打包进 `dist/`。
+3. **`peerDependencies` 限制**：仅允许声明 `vue`（运行时由 Kano 宿主共享提供）。
+4. **样式声明对齐**：若构建产物生成了 CSS 文件，`plugin.json` 的 `runtime.style` 必须声明对应路径（如 `./dist/style.css`）；`kanoPlugin()` 会在构建期自动对齐文件名并在漏配时直接给出修复配置片段。
 
 ---
 
-## Vite 构建配置建议
+## Vite 与 Tailwind 配置
 
-```js
-// vite.config.mjs
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+使用 `@syncshio/kano-plugin-sdk/vite` 提供的 `kanoPlugin()`，无需手写 `rollupOptions` / `rolldownOptions`、外部模块排除或 CSS 重命名规则：
+
+```ts
+// vite.config.ts
 import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-
-const root = dirname(fileURLToPath(import.meta.url))
+import { kanoPlugin } from '@syncshio/kano-plugin-sdk/vite'
 
 export default defineConfig({
-  root,
-  plugins: [vue()],
-  define: {
-    'process.env.NODE_ENV': '"production"'
-  },
-  build: {
-    target: 'es2022',
-    outDir: 'dist',
-    emptyOutDir: true,
-    cssCodeSplit: false,
-    lib: {
-      entry: resolve(root, 'src/entry.ts'),
-      formats: ['es'],
-      fileName: () => 'entry.js'
-    },
-    rollupOptions: {
-      external: ['vue', '@syncshio/kano-plugin-sdk/host'],
-      output: {
-        assetFileNames: (assetInfo) =>
-          assetInfo.names?.some((name) => name.endsWith('.css')) ? 'style.css' : '[name][extname]'
-      }
-    }
-  }
+  plugins: [kanoPlugin()]
 })
 ```
 
-> 若使用基于 Rolldown 的 Vite 版本，请按对应配置使用 `rolldownOptions`（或在打包后确认产物为标准 ESM，且保留了对 `vue` 与 `@syncshio/kano-plugin-sdk/host` 的裸模块导入）。
+若目录下存在 `tailwind.config.js` 且未单独编写 `postcss.config.*`，`kanoPlugin()` 会自动挂载 Tailwind CSS 与 Autoprefixer：
 
-### 样式与相对资源引用
+```js
+// tailwind.config.js
+import { kanoTailwindPreset } from '@syncshio/kano-plugin-sdk/tailwind'
 
-- **样式文件**：若构建产物生成了 CSS，务必在 `plugin.json` 的 `runtime.style` 中声明对应的相对路径（如 `./dist/style.css`）。宿主会在插件激活时加载样式，并在停用或升级时自动移除。
-- **动态分块与静态资源**：入口模块支持使用标准相对路径加载额外 chunk 或资源，例如：
+/** @type {import('tailwindcss').Config} */
+export default {
+  presets: [kanoTailwindPreset],
+  content: ['./src/**/*.{ts,vue}']
+}
+```
+
+---
+
+## 本地调试、热重载与内置插件开发台
+
+1. 打开已安装的 Kano 客户端，进入 **设置 → 桌面客户端**，开启 **插件开发者模式**。
+2. 在插件项目根目录执行：
+   ```bash
+   npx kano-plugin dev
+   ```
+   CLI 会自动读取本机 `~/.kano/client/dev-bridge.json` 与运行中的 Kano 客户端完成握手挂载，并将 `api.logger` 日志实时回传至终端。
+3. 也可在 Kano 客户端的 **市场 → 插件扩展 → 开发调试** 栏中手动操作：
+   - **连接 DevServer**：输入本地 Vite DevServer 地址；
+   - **链接本地目录**：直接选择任意位置的插件项目目录（主进程自动 `fs.watch` 监听 `dist/` 与 `plugin.json` 改动并防抖热重载，无需手动拷贝目录）；
+   - **导入 `.tgz` 测试包**：模拟真实社区发布包的解包、权限与清单校验。
+4. **Shadow Override（同名开发接管）**：fork 调试官方开源插件或已安装插件时，**无需修改 `plugin.json` 中的 `id`**。挂载同 ID 开发插件会自动挂起托管版本并显示 `开发接管中`，完整复用原实例、配置与存储；停止或移除开发会话后自动恢复原托管版本。
+5. **插件开发台（Plugin Dev Console）**：开启开发者模式后，点击顶栏终端图标或按 `Ctrl+Shift+Y` 打开底部/右侧可停靠的「插件开发台」：
+   - 查看实时 `debug / info / warn / error` 插件日志；
+   - 查看清单校验错误、协议资源缺失（`kano-plugin:`）与缺失权限拦截，并一键复制对应的 `plugin.json` 修复片段；
+   - 查看经 SourceMap 还原到源码行列的插件异常调用栈与代码上下文片段（宿主内部帧已自动过滤）；
+   - 开发模式下组件渲染报错仅局部冻结当前槽位/页面，修改源码保存后自动恢复，不会触发连续错误熔断停用。
+
+---
+
+## 编写插件单元测试
+
+通过 `@syncshio/kano-plugin-sdk/testing` 可在纯 Node 环境下直接挂载使用了 `/host` 共享组件与 `PluginApi` 的 Vue 组件，无需手写冗长的 `vi.mock`：
 
 ```ts
-const panelModule = await import('./panels/status.js')
-const iconUrl = new URL('./assets/logo.svg', import.meta.url).href
+import { afterEach, expect, it } from 'vitest'
+import {
+  button,
+  cleanupMountedPluginComponents,
+  click,
+  createMockPluginApi,
+  mountPluginComponent
+} from '@syncshio/kano-plugin-sdk/testing'
+import MyPanel from './MyPanel.vue'
+
+afterEach(() => cleanupMountedPluginComponents())
+
+it('clicks action button and emits toast', async () => {
+  const mock = createMockPluginApi({ pluginId: 'my-plugin' })
+  const { root } = mountPluginComponent(MyPanel, { api: mock.api })
+  await click(button(root, '立即同步'))
+  expect(mock.toasts[0]?.title).toContain('同步完成')
+})
 ```
 
-只需确保这些相对文件均被包含在最终分发包内即可。
-
 ---
 
-## 本地调试
-
-1. 运行 `npm run typecheck` 和 `npm run build`，确保生成了完整的 `dist/` 产物，且 `plugin.json` 能通过 `validateRuntimePluginManifest()` 校验。
-2. 在 Kano 客户端中打开插件扩展的「本地开发目录插件」入口，将构建好的插件目录（包含 `package.json`、`plugin.json`、`dist/`）放入本地开发插件目录即可加载调试。
-3. 注意本地开发目录插件的 `id` 不能与已经通过市场安装的同 ID 托管插件冲突；调试官方或已有插件的修改版时，建议先调整为独立的开发 ID。
-
----
-
-## 发布与版本升级
-
-Kano 插件市场直接通过公开 npm Registry 分发社区插件：
-
-1. 在发布前确认：
-   - `package.json` 与 `plugin.json` 的 `version` 已同步递增为未发布过的稳定版本号（npm 永久占用已发布过的包名与版本组合，即使撤回也无法复用）；
-   - 若使用了新版本 SDK 能力，已同步更新 `plugin.json` 中的 `engines.pluginSdk` 最低兼容版本；
-   - 运行 `npm pack --dry-run` 确认归档仅包含 `package.json`、`plugin.json`、`dist/` 等必要文件，未误打包 `src/` 或密钥文件。
-2. 执行标准 npm 发布：
+## 预检、打包与发布
 
 ```bash
-npm publish --access public
+npx kano-plugin check --dist  # 校验清单、依赖约束与构建产物大小/文件数上限
+npx kano-plugin pack          # 构建并生成符合市场规范的 .tgz 归档供本地导入测试
+npm publish --access public   # 发布至公开 npm Registry
 ```
-
-### 版本递增建议
-
-| 变更类型                         | 版本调整                                 | 示例              |
-| -------------------------------- | ---------------------------------------- | ----------------- |
-| 日常缺陷修复、小幅体验改进       | 递增 `PATCH`                             | `1.0.0` → `1.0.1` |
-| 新增重要能力或向下兼容的功能扩展 | 递增 `MINOR` 并将 `PATCH` 归零           | `1.0.1` → `1.1.0` |
-| 不兼容的重大变更                 | 递增 `MAJOR` 并将 `MINOR` / `PATCH` 归零 | `1.1.0` → `2.0.0` |
-
-> 客户端在更新同包名插件时仅接受更高的稳定版本（按 `compareStableVersions` 比较）。

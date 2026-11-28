@@ -19,11 +19,37 @@ execFileSync(
   { stdio: 'inherit', windowsHide: true }
 )
 await build({
-  entryPoints: [resolve(root, 'src/index.ts'), resolve(root, 'src/host.ts')],
+  entryPoints: [
+    resolve(root, 'src/index.ts'),
+    resolve(root, 'src/host.ts'),
+    resolve(root, 'src/tailwind.ts'),
+    resolve(root, 'src/testing.ts')
+  ],
   outdir: output,
   format: 'esm',
   platform: 'neutral',
   target: 'es2022',
   bundle: true,
   external: ['vue']
+})
+await build({
+  entryPoints: [resolve(root, 'src/vite.ts')],
+  outdir: output,
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+  bundle: true,
+  external: ['vue', 'vite', '@vitejs/plugin-vue']
+})
+await build({
+  entryPoints: [resolve(root, 'src/cli.ts')],
+  outdir: output,
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+  bundle: true,
+  banner: {
+    js: '#!/usr/bin/env node'
+  },
+  external: ['vue', 'vite', '@vitejs/plugin-vue']
 })

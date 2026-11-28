@@ -338,6 +338,33 @@ const count = await api.tasks.run(
 
 类型化跨插件服务注册与发现（`provide`、`consume`、`list`、`watch`），详见 [跨插件服务与内置契约](contributions-and-ui.md#跨插件服务与内置契约)。
 
+#### `api.gallery` (`PluginGalleryApi`，需声明 `permissions.gallery: true`)
+
+访问当前执行端 SQLite 媒体索引与图库批处理能力：
+
+- `scan(roots, force?)`、`query(request)`、`tree(root)`、`facets(params)`、`getDetail(path)`
+- `setFavorite(paths, favorite)`、`setNote(path, note)`
+- `listTags(roots?)`、`createTag(name, color?)`、`updateTag(id, name, color?)`、`deleteTag(id)`、`tagFiles(paths, addTagIds?, removeTagIds?)`
+- `renameFile(path, newName)`、`moveFiles(paths, targetDir, copy?, targetRoot?)`、`trashFiles(paths)`
+
 #### `api.rpc` (`PluginRpcApi`)
 
-内部保留接口，**不向第三方插件开放**。第三方插件请统一使用上述公开语义化能力门面。
+底层执行端 RPC 通道。本地开发者模式（`kano-plugin dev`、链接本地目录、导入 `.tgz` 测试包）下允许实验调用并在「插件开发台」提示；通过插件市场分发的社区包禁止直接调用 `api.rpc`，请使用上述公开语义化能力门面。
+
+---
+
+## 响应式 Vue Composables 与结构化错误处理
+
+`@syncshio/kano-plugin-sdk` 根入口内置了自动绑定组件卸载清理与竞态保护的辅助函数：
+
+- **Vue Composables**：
+  - `usePluginSettings(api, defaults)` — 返回 `{ settings, loading, update, reload }`，自动合并默认值、防陈旧初始读取覆盖并在保存失败时回滚。
+  - `useHardwareSnapshot(api)` — 返回 `{ snapshot, refresh }` 响应式硬件遥测。
+  - `useDownloads(api)` — 返回响应式下载任务列表 `Ref<readonly PluginDownload[]>`。
+  - `useLaunchSession(api, appId)` — 返回 `{ state, events }` 响应式启动会话状态。
+  - `usePluginService(api, token)` — 返回 `{ primary, providers }` 响应式跨插件服务引用。
+- **结构化错误守卫**：
+  - `PluginErrorCode`（标准 JSON-RPC 与宿主错误码常量，如 `PERMISSION_DENIED`、`FILE_NOT_FOUND`、`CONFLICT`、`CANCELED`、`TIMEOUT`）
+  - `isPluginError(err)`、`getPluginErrorCode(err)`、`getPluginErrorDetail(err)`
+  - `isPermissionError(err)` / `isPluginPermissionError(err)`（可读取 `err.permission` 与 `err.manifestSnippet`）、`isNotFoundError(err)`、`isConflictError(err)`、`isCancelledError(err)`、`isTimeoutError(err)`
+- **媒体与文件纯函数**：`formatFileSize(bytes)`、`readPngMetadata(buffer)`。

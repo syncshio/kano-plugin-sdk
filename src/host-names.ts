@@ -1,0 +1,53 @@
+export const HOST_COMPONENT_NAMES = [
+  'PageShell',
+  'FilterBar',
+  'InspectorDrawer',
+  'FormField',
+  'KanoBadge',
+  'FilterChip',
+  'Disclosure',
+  'ActionMenu',
+  'ContextMenu',
+  'SplitButton',
+  'BreadcrumbBar',
+  'DataList',
+  'DataRow',
+  'CapacityMeter',
+  'VirtualModelGrid',
+  'VirtualGrid',
+  'LoadingSpinner',
+  'Skeleton',
+  'Checkbox',
+  'InputNumber',
+  'ProgressBar',
+  'Button',
+  'Select',
+  'ToggleSwitch',
+  'SkeletonCard',
+  'Drawer',
+  'Dialog',
+  'InputText',
+  'SearchInput',
+  'Textarea',
+  'CopyButton',
+  'InfoTooltip',
+  'ConfirmDialog',
+  'SettingsSection',
+  'EmptyState',
+  'PageHeader',
+  'KanoIcon',
+  'SegmentedControl'
+] as const
+
+export const HOST_HELPER_NAMES = [
+  'resolvePath',
+  'isWindowsPlatform',
+  'selectLaunchCapability',
+  'getRuntimePackageVersion',
+  'getPythonProbeDetails',
+  'createLaunchCheck',
+  'buildLocalWebviewUrl',
+  'parseShellArgs'
+] as const
+
+export const HOST_EXPORTS = [...HOST_COMPONENT_NAMES, ...HOST_HELPER_NAMES] as const

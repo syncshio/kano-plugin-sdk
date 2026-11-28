@@ -1,5 +1,7 @@
-import type { DefineComponent, VNode } from 'vue'
+import { defineComponent, h, ref, type DefineComponent, type VNode } from 'vue'
 import type { LaunchHelpers } from './api/launch-tools'
+import { pureLaunchHelpers } from './helpers/launch-pure'
+import { HOST_COMPONENT_NAMES } from './host-names'
 
 export interface HostMenuItem {
   id: string
@@ -305,53 +307,98 @@ export interface PluginHostModule extends LaunchHelpers {
   }>
 }
 
-const host = (globalThis as typeof globalThis & { __kanoPluginHost: PluginHostModule })
-  .__kanoPluginHost
-export const {
-  PageShell,
-  FilterBar,
-  InspectorDrawer,
-  FormField,
-  KanoBadge,
-  FilterChip,
-  Disclosure,
-  ActionMenu,
-  ContextMenu,
-  SplitButton,
-  BreadcrumbBar,
-  DataList,
-  DataRow,
-  CapacityMeter,
-  VirtualModelGrid,
-  VirtualGrid,
-  LoadingSpinner,
-  Skeleton,
-  Checkbox,
-  InputNumber,
-  ProgressBar,
-  Button,
-  Select,
-  ToggleSwitch,
-  SkeletonCard,
-  Drawer,
-  Dialog,
-  InputText,
-  SearchInput,
-  Textarea,
-  CopyButton,
-  InfoTooltip,
-  ConfirmDialog,
-  SettingsSection,
-  EmptyState,
-  PageHeader,
-  KanoIcon,
-  SegmentedControl,
-  resolvePath,
-  isWindowsPlatform,
-  selectLaunchCapability,
-  getRuntimePackageVersion,
-  getPythonProbeDetails,
-  createLaunchCheck,
-  buildLocalWebviewUrl,
-  parseShellArgs
-} = host
+function readGlobalHost(): Partial<PluginHostModule> | undefined {
+  return (globalThis as typeof globalThis & { __kanoPluginHost?: Partial<PluginHostModule> })
+    .__kanoPluginHost
+}
+
+function lazyHostComponent<K extends (typeof HOST_COMPONENT_NAMES)[number]>(
+  name: K
+): PluginHostModule[K] {
+  return defineComponent({
+    name: `KanoHost${name}`,
+    inheritAttrs: false,
+    setup(_props, { attrs, slots, expose }) {
+      const innerRef = ref<{ focus?: () => void } | null>(null)
+      expose({
+        focus() {
+          innerRef.value?.focus?.()
+        }
+      })
+      return () => {
+        const target = readGlobalHost()?.[name]
+        if (!target) {
+          throw new Error(
+            `Kano 宿主组件 "${name}" 尚未初始化：在单元测试中请从 "@syncshio/kano-plugin-sdk/testing" 调用 setupPluginTestHost()，在构建时请保持 "@syncshio/kano-plugin-sdk/host" 为 external（推荐使用 kanoPlugin() Vite 插件）。`
+          )
+        }
+        return h(target as unknown as DefineComponent, { ...attrs, ref: innerRef }, slots)
+      }
+    }
+  }) as unknown as PluginHostModule[K]
+}
+
+function resolveHostComponent<K extends (typeof HOST_COMPONENT_NAMES)[number]>(
+  name: K
+): PluginHostModule[K] {
+  return (readGlobalHost()?.[name] ?? lazyHostComponent(name)) as PluginHostModule[K]
+}
+
+function resolveHostHelper<K extends keyof LaunchHelpers>(name: K): LaunchHelpers[K] {
+  const existing = readGlobalHost()?.[name]
+  if (existing) return existing as LaunchHelpers[K]
+  return ((...args: Parameters<LaunchHelpers[K]>) => {
+    const fn = (readGlobalHost()?.[name] ?? pureLaunchHelpers[name]) as (
+      ...a: Parameters<LaunchHelpers[K]>
+    ) => ReturnType<LaunchHelpers[K]>
+    return fn(...args)
+  }) as LaunchHelpers[K]
+}
+
+export const PageShell = resolveHostComponent('PageShell')
+export const FilterBar = resolveHostComponent('FilterBar')
+export const InspectorDrawer = resolveHostComponent('InspectorDrawer')
+export const FormField = resolveHostComponent('FormField')
+export const KanoBadge = resolveHostComponent('KanoBadge')
+export const FilterChip = resolveHostComponent('FilterChip')
+export const Disclosure = resolveHostComponent('Disclosure')
+export const ActionMenu = resolveHostComponent('ActionMenu')
+export const ContextMenu = resolveHostComponent('ContextMenu')
+export const SplitButton = resolveHostComponent('SplitButton')
+export const BreadcrumbBar = resolveHostComponent('BreadcrumbBar')
+export const DataList = resolveHostComponent('DataList')
+export const DataRow = resolveHostComponent('DataRow')
+export const CapacityMeter = resolveHostComponent('CapacityMeter')
+export const VirtualModelGrid = resolveHostComponent('VirtualModelGrid')
+export const VirtualGrid = resolveHostComponent('VirtualGrid')
+export const LoadingSpinner = resolveHostComponent('LoadingSpinner')
+export const Skeleton = resolveHostComponent('Skeleton')
+export const Checkbox = resolveHostComponent('Checkbox')
+export const InputNumber = resolveHostComponent('InputNumber')
+export const ProgressBar = resolveHostComponent('ProgressBar')
+export const Button = resolveHostComponent('Button')
+export const Select = resolveHostComponent('Select')
+export const ToggleSwitch = resolveHostComponent('ToggleSwitch')
+export const SkeletonCard = resolveHostComponent('SkeletonCard')
+export const Drawer = resolveHostComponent('Drawer')
+export const Dialog = resolveHostComponent('Dialog')
+export const InputText = resolveHostComponent('InputText')
+export const SearchInput = resolveHostComponent('SearchInput')
+export const Textarea = resolveHostComponent('Textarea')
+export const CopyButton = resolveHostComponent('CopyButton')
+export const InfoTooltip = resolveHostComponent('InfoTooltip')
+export const ConfirmDialog = resolveHostComponent('ConfirmDialog')
+export const SettingsSection = resolveHostComponent('SettingsSection')
+export const EmptyState = resolveHostComponent('EmptyState')
+export const PageHeader = resolveHostComponent('PageHeader')
+export const KanoIcon = resolveHostComponent('KanoIcon')
+export const SegmentedControl = resolveHostComponent('SegmentedControl')
+
+export const resolvePath = resolveHostHelper('resolvePath')
+export const isWindowsPlatform = resolveHostHelper('isWindowsPlatform')
+export const selectLaunchCapability = resolveHostHelper('selectLaunchCapability')
+export const getRuntimePackageVersion = resolveHostHelper('getRuntimePackageVersion')
+export const getPythonProbeDetails = resolveHostHelper('getPythonProbeDetails')
+export const createLaunchCheck = resolveHostHelper('createLaunchCheck')
+export const buildLocalWebviewUrl = resolveHostHelper('buildLocalWebviewUrl')
+export const parseShellArgs = resolveHostHelper('parseShellArgs')

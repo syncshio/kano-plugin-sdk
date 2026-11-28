@@ -7,6 +7,7 @@ import type {
   PluginLaunchTools
 } from './launch-tools'
 import type { ModelInfoFromBackend } from '../contracts/models'
+import type { PluginGalleryApi } from '../contracts/gallery'
 import type { AppLifecycleEventMap } from '../contracts/app-lifecycle'
 import type { PluginSessionsApi } from '../contracts/session'
 import type {
@@ -135,6 +136,7 @@ export interface PluginApi {
   git: PluginGitApi
   python: PluginPythonApi
   http: PluginHttpApi
+  gallery: PluginGalleryApi
   extensions: PluginExtensionsApi
   models: {
     list(appId: string): Promise<ModelInfoFromBackend[]>

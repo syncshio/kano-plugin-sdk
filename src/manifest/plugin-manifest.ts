@@ -24,6 +24,8 @@ export interface PluginPermissionsManifest {
   storage?: boolean
   systemMetrics?: boolean
   launchPipeline?: boolean
+  /** Execution-server media index and batch gallery operations. */
+  gallery?: boolean
 }
 
 export interface PluginEnginesManifest {
@@ -32,6 +34,7 @@ export interface PluginEnginesManifest {
 }
 
 export interface PluginManifest {
+  $schema?: string
   manifestVersion: PluginManifestVersion
   id: string
   name: string
