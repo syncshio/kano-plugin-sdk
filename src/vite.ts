@@ -242,7 +242,10 @@ export function kanoPlugin(options: KanoVitePluginOptions = {}): KanoVitePlugin[
             host: '127.0.0.1',
             port: 5180,
             strictPort: false,
-            cors: true
+            cors: true,
+            hmr: {
+              overlay: false
+            }
           },
           optimizeDeps: {
             exclude: ['vue', '@syncshio/kano-plugin-sdk', '@syncshio/kano-plugin-sdk/host']
