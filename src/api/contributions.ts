@@ -120,9 +120,11 @@ export type PluginUiSlotId =
   | 'home:sections'
   | 'app:models:settings'
   | 'app:maintenance'
+  | 'app:python:toolbar'
   | 'app:overview:header-actions'
   | 'app:overview:sections'
   | 'workbench:panel'
+  | 'workspace:overlays'
 
 export interface PluginUiSlot {
   id: string

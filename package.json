@@ -1,6 +1,6 @@
 {
   "name": "@syncshio/kano-plugin-sdk",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Kano plugin contracts, build tools, Tailwind preset, and testing helpers",
   "repository": {
     "type": "git",

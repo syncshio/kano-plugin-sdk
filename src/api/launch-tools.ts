@@ -251,6 +251,60 @@ export interface PluginGitApi {
   }>
 }
 
+export interface PluginExecutionPlatform {
+  os: 'windows' | 'linux' | 'macos'
+  arch: string
+  uvPath: string
+}
+
+export interface PluginPythonEnvironmentInfo {
+  path: string
+  version: string
+  major: number
+  minor: number
+  patch: number
+  is_64bit: boolean
+  is_venv: boolean
+  venv_base?: string
+  site_packages?: string
+  source?: string
+  architecture?: string
+}
+
+export interface PluginPythonRuntimeFacts {
+  environment: PluginPythonEnvironmentInfo
+  packages: Array<{ name: string; version: string; location?: string }>
+  torch?: {
+    version?: string
+    cuda_version?: string
+    hip_version?: string
+    xpu_version?: string
+    supports_directml: boolean
+    supports_ipex: boolean
+  }
+  onnxruntime?: {
+    version?: string
+    use_cuda: boolean
+    cuda_version?: string
+  }
+  metadata?: Record<string, unknown>
+}
+
+export interface PluginPythonInstallEvent {
+  status: 'running' | 'succeeded' | 'failed' | 'cancelled'
+  stream?: 'stdout' | 'stderr' | 'system'
+  progress?: number
+  message: string
+}
+
+export interface PluginPythonAppEnvironment {
+  appId: string
+  appName: string
+  appPath: string
+  pythonPath: string
+  packageIndexUrl?: string
+}
+
 export interface PluginPythonApi {
   probe(
     pythonPath: string,
@@ -272,6 +326,16 @@ export interface PluginPythonApi {
     timeoutMs?: number
   }): Promise<void>
   listPackages(pythonPath: string): Promise<Array<{ name: string; version: string }>>
+  getAppEnvironment(appId: string): Promise<PluginPythonAppEnvironment | null>
+  getExecutionPlatform(): Promise<PluginExecutionPlatform>
+  getRuntimeFacts(pythonPath: string): Promise<PluginPythonRuntimeFacts>
+  installWithArgs(options: {
+    pythonPath: string
+    arguments: string[]
+    onProgress?: (event: PluginPythonInstallEvent) => void
+    signal?: AbortSignal
+  }): Promise<void>
+  uninstallPackage(pythonPath: string, packageName: string): Promise<void>
 }
 
 export interface PluginExtensionsApi {

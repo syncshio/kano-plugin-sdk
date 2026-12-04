@@ -11,6 +11,10 @@ export { LAUNCH_CHECK_ACTION_IDS } from './contracts/launch'
 export type * from './contracts/launch-pipeline'
 export type * from './contracts/output-gallery'
 export { OutputGallery, connectOutputGallery } from './contracts/output-gallery'
+export type * from './contracts/python-accelerators'
+export { PythonAccelerators, connectPythonAccelerators } from './contracts/python-accelerators'
+export type * from './contracts/recipe-studio'
+export { RecipeStudio, connectRecipeStudio } from './contracts/recipe-studio'
 export type * from './contracts/gallery'
 export type * from './contracts/params'
 export type * from './contracts/providers'
@@ -39,7 +43,6 @@ export {
   buildLocalWebviewUrl,
   createLaunchCheck
 } from './helpers/launch-pure'
-
 export type * from './contracts/app-context'
 export type * from './contracts/models'
 export { validateRuntimePluginManifest, asRuntimePluginManifest } from './manifest/validate'
@@ -48,3 +51,4 @@ export {
   satisfiesVersionRange,
   compareStableVersions
 } from './versions'
+export { HOST_COMPONENT_NAMES, HOST_HELPER_NAMES, HOST_EXPORTS } from './host-names'

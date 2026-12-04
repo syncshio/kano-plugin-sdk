@@ -169,6 +169,8 @@ export interface PluginApi {
     toast: PluginToast
     notifyDesktop(title: string, body: string): void
     downloadTextFile(filename: string, content: string, type?: string): void
+    /** Opens an inline recipe or `.kano-recipe.json` bundle document in the App Market preview. */
+    previewRecipe(document: unknown, sourceLabel?: string): Promise<void>
   }
   meta: PluginMetaApi
   rpc: PluginRpcApi

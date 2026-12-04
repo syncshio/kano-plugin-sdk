@@ -1230,7 +1230,23 @@ export function createMockPluginApi(options: MockPluginApiOptions = {}): MockPlu
       probe: async (_py, probe) => ({ probe, success: true, duration_ms: 1 }),
       freeze: async () => '',
       syncFrozen: async () => undefined,
-      listPackages: async () => []
+      listPackages: async () => [],
+      getAppEnvironment: async () => null,
+      getExecutionPlatform: async () => ({ os: 'linux', arch: 'amd64', uvPath: 'uv' }),
+      getRuntimeFacts: async (pythonPath) => ({
+        environment: {
+          path: pythonPath,
+          version: '3.13.5',
+          major: 3,
+          minor: 13,
+          patch: 5,
+          is_64bit: true,
+          is_venv: true
+        },
+        packages: []
+      }),
+      installWithArgs: async () => undefined,
+      uninstallPackage: async () => undefined
     },
     http: {
       get: async () => ({ status_code: 200, headers: {}, body: '' }),
@@ -1304,6 +1320,7 @@ export function createMockPluginApi(options: MockPluginApiOptions = {}): MockPlu
       confirm: async () => true,
       notifyDesktop: () => undefined,
       downloadTextFile: () => undefined,
+      previewRecipe: async () => undefined,
       toast: {
         info(title, message) {
           toasts.push({ level: 'info', title, message })
