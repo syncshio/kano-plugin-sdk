@@ -48,6 +48,7 @@ export interface LaunchHostFacts {
     hostname?: string
     uptime?: number
     homeDir?: string
+    dataDir?: string
   }
   cpu: {
     model: string

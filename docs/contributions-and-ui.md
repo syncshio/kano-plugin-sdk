@@ -306,3 +306,11 @@ export default definePlugin({
 ```
 
 已消费 `OutputGallery` 的插件也可以调用 `openFile(target: GalleryOpenTarget)`（`{ path, appId?, pluginId?, rootPath? }`）在共享图库中精确定位并预览指定输出文件。
+
+#### 4. `GitMirror`（`'kano:git-mirror'`）
+
+传输层 Git 镜像服务契约（类似 `git url.<base>.insteadOf` 语义）。插件通过 `api.services.provide(GitMirror, impl)` 注册后，宿主会在应用/整合包安装、应用扩展（如 ComfyUI 自定义节点）下载、从 Git 克隆导入、插件 `api.git` 调用以及仓库拉取更新时自动查询该服务：
+
+- `resolveGitUrl(url, context?)`：返回 `{ mirrorUrl, canonicalUrl, label?, fallbackToOrigin? }` 或 `null`；宿主与后端使用 `mirrorUrl` 执行实际网络传输，同时保持本地 `.git/config` 中的 `origin` 为原始上游地址 `canonicalUrl`。
+- `resolveRawUrl?(url, context?)`：可选，用于改写扩展市场清单等原始文件地址（如 `raw.githubusercontent.com`）。
+- `getStatus?()` / `openSettings?()`：可选，用于在设置页与安装详情页展示当前镜像摘要并打开镜像配置抽屉。
