@@ -209,6 +209,7 @@ export interface PythonDependencyRequest {
     disabled_suffix?: string
   }>
   constraints?: string[]
+  overrides?: string[]
   gpu_vendors?: string[]
   index?: string
   execution: {
@@ -269,6 +270,7 @@ export interface LaunchPlanInput {
   env?: Record<string, string>
   backendSelection?: LaunchSelection
   dependencyConstraints?: string[]
+  dependencyOverrides?: string[]
   pythonPackageIndex?: string
 }
 export interface AppLaunchPlan {
