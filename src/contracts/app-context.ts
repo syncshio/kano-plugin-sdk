@@ -29,6 +29,8 @@ export interface AppInstance extends AppContext {
   binaryVersions?: BinaryInstalledVersion[]
   pluginId: string
   status: AppStatus
+  /** True when the app is detected running outside Kano's process manager. */
+  external?: boolean
   processId?: string
   /** Backend process execution ID; processId is the displayed OS PID. */
   executionId?: string

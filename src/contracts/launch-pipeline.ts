@@ -271,6 +271,7 @@ export interface LaunchPlanInput {
   backendSelection?: LaunchSelection
   dependencyConstraints?: string[]
   dependencyOverrides?: string[]
+  skipLaunchDependencyPrep?: boolean
   pythonPackageIndex?: string
 }
 export interface AppLaunchPlan {

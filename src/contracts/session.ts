@@ -43,6 +43,8 @@ export interface LaunchSessionState {
   needsRestart?: boolean
   readinessError?: string
   status: LaunchSessionStatus
+  /** True when the process was started outside Kano and detected via port/process probing. */
+  external?: boolean
   processId?: string
   executionId?: string
   logs: string[]
