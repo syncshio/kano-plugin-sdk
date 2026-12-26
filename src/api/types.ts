@@ -27,6 +27,7 @@ export interface PluginSubscriptionToken {
 export interface PluginHardwareGpuSnapshot {
   id: string
   name: string
+  vendor?: 'nvidia' | 'amd' | 'intel' | 'apple' | 'cpu' | 'unknown'
   vramUsedBytes: number | null
   vramTotalBytes: number | null
   vramUsedPercent: number | null

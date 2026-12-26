@@ -238,7 +238,7 @@ export default definePlugin({
 - `observeHardware(listener): PluginSubscriptionToken` — 立即交付当前快照，并在后续变化时回调
 - `refresh(): Promise<void>` — 主动请求刷新采样
 
-`PluginHardwareSnapshot` 包含 `serverId`、`serverName`、`isRemote`、`connected`、`updatedAt`、`cpuPercent`、`memory`（`usedBytes` / `totalBytes` / `usedPercent`）与 `gpus: PluginHardwareGpuSnapshot[]`（`id`、`name`、`vramUsedBytes`、`vramTotalBytes`、`vramUsedPercent`、`utilizationPercent?`、`temperatureC?`、`powerWatts?`）。
+`PluginHardwareSnapshot` 包含 `serverId`、`serverName`、`isRemote`、`connected`、`updatedAt`、`cpuPercent`、`memory`（`usedBytes` / `totalBytes` / `usedPercent`）与 `gpus: PluginHardwareGpuSnapshot[]`（`id`、`name`、`vendor?`、`vramUsedBytes`、`vramTotalBytes`、`vramUsedPercent`、`utilizationPercent?`、`temperatureC?`、`powerWatts?`）。
 
 #### `api.shell` (`PluginShellApi`)
 
