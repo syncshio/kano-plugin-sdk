@@ -1,5 +1,29 @@
 import type { GalleryLora } from './output-gallery'
 
+export type GalleryAssetKind = 'image' | 'video' | 'audio' | 'model3d' | 'document'
+
+export interface GalleryMediaMeta {
+  duration_ms?: number
+  fps?: number
+  sample_rate?: number
+  channels?: number
+  bitrate?: number
+  codec?: string
+  has_audio?: boolean
+  animated?: boolean
+  vertices?: number
+  faces?: number
+  materials?: number
+  textures?: number
+  animations?: number
+  format?: string
+  bounds_size?: [number, number, number]
+  has_bounds?: boolean
+  line_count?: number
+  char_count?: number
+  excerpt?: string
+}
+
 export interface GallerySampleParam {
   label: string
   value: string
@@ -45,15 +69,18 @@ export interface GalleryFileItem {
   rel_dir: string
   name: string
   ext: string
-  kind: 'image' | 'video'
+  kind: GalleryAssetKind
   size: number
   mod_time: string
   mod_time_unix: number
   width: number
   height: number
+  duration_ms?: number
+  media_meta?: GalleryMediaMeta
   source_format: 'comfyui' | 'sd-webui' | 'novelai' | 'other' | 'none'
   positive?: string
   negative?: string
+  has_prompt?: boolean
   models?: string[]
   loras?: GalleryLora[]
   sampler?: string
@@ -67,6 +94,8 @@ export interface GalleryFileItem {
 export interface GalleryFileDetail {
   file: GalleryFileItem
   metadata: GalleryParsedMetadata
+  text_content?: string
+  text_truncated?: boolean
 }
 
 export interface GalleryFolderSummary {
@@ -92,7 +121,9 @@ export interface GalleryQueryRequest {
   dir?: string
   recursive?: boolean
   search?: string
-  kind?: 'all' | 'image' | 'video'
+  kind?: 'all' | GalleryAssetKind
+  /** Omit auxiliary documents before counting and paging recent media. */
+  exclude_documents?: boolean
   source_format?: 'all' | 'comfyui' | 'sd-webui' | 'novelai' | 'with-workflow' | 'none'
   model?: string
   sampler?: string
@@ -100,9 +131,19 @@ export interface GalleryQueryRequest {
   favorite_only?: boolean
   tag_ids?: number[]
   date_range?: 'all' | 'today' | '7d' | '30d'
-  sort?: 'latest' | 'oldest' | 'name-asc' | 'name-desc' | 'size-desc' | 'size-asc' | 'pixels-desc'
+  sort?:
+    | 'latest'
+    | 'oldest'
+    | 'name-asc'
+    | 'name-desc'
+    | 'size-desc'
+    | 'size-asc'
+    | 'pixels-desc'
+    | 'duration-desc'
+    | 'duration-asc'
   limit?: number
   offset?: number
+  lightweight?: boolean
 }
 
 export interface GalleryQueryResult {
@@ -121,6 +162,7 @@ export interface GalleryFacetsResult {
   total: number
   favorite_count: number
   workflow_count: number
+  kinds?: GalleryFacetCount[]
   sources: GalleryFacetCount[]
   models: GalleryFacetCount[]
   loras: GalleryFacetCount[]
@@ -138,7 +180,7 @@ export interface GalleryTrashResult {
   failed: Array<{ path: string; error: string }>
 }
 
-/** Execution-server media index and batch gallery operations. Requires permissions.gallery. */
+/** Execution-server multimodal asset index and batch operations. Requires permissions.gallery. */
 export interface PluginGalleryApi {
   scan(roots: string[], force?: boolean): Promise<GalleryScanResult>
   query(request: GalleryQueryRequest): Promise<GalleryQueryResult>
@@ -164,4 +206,5 @@ export interface PluginGalleryApi {
     targetRoot?: string
   ): Promise<GalleryMoveResult>
   trashFiles(paths: string[]): Promise<GalleryTrashResult>
+  saveThumbnail?(path: string, dataBase64: string): Promise<{ ok: boolean }>
 }

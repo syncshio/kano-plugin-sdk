@@ -128,7 +128,12 @@ export interface LaunchHelpers {
   ): LaunchCheckResult
 }
 export interface PluginFsApi {
-  mediaFileUrl(path: string, modified?: string, variant?: 'thumbnail'): string
+  mediaFileUrl(
+    path: string,
+    modified?: string,
+    variant?: 'thumbnail',
+    options?: { edge?: number; rev?: string | number }
+  ): string
   readPngMetadata(
     path: string,
     modified?: string,

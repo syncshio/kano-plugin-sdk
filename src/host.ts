@@ -20,6 +20,25 @@ export interface HostBreadcrumb {
   path: string
 }
 
+export interface VirtualGridLayoutMetrics {
+  columns: number
+  rowHeight: number
+  cardWidth: number
+  gap: number
+  scrollMargin: number
+  totalHeight: number
+  hostWidth: number
+  rowCount: number
+  itemCount: number
+}
+
+export interface VirtualGridContentRect {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
 interface MenuButtonProps {
   items: readonly HostMenuItem[]
   icon?: string
@@ -129,6 +148,9 @@ export interface PluginHostModule extends LaunchHelpers {
       onLoadMore?: () => void
     }
     $slots: { default(props: { item: T }): VNode[] }
+    scrollToIndex(index: number, align?: 'auto' | 'center' | 'start' | 'end'): void
+    getLayoutMetrics(): VirtualGridLayoutMetrics
+    getIndicesInRect(rect: VirtualGridContentRect): number[]
   }
   VirtualGrid: PluginHostModule['VirtualModelGrid']
   LoadingSpinner: DefineComponent<{

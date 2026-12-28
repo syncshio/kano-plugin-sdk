@@ -905,6 +905,8 @@ function createDefaultStubs(): Omit<PluginHostModule, keyof typeof pureLaunchHel
     inheritAttrs: false,
     props: {
       items: { type: Array, default: () => [] },
+      minCardWidth: { type: Number, default: 220 },
+      aspectRatio: { type: Number, default: 5 / 4 },
       label: { type: String, default: '列表' },
       active: { type: Boolean, default: true },
       compact: Boolean,
@@ -913,7 +915,58 @@ function createDefaultStubs(): Omit<PluginHostModule, keyof typeof pureLaunchHel
       pageError: String
     },
     setup(props, { attrs, expose, slots }) {
-      expose({ scrollToIndex() {} })
+      const getLayoutMetrics = () => {
+        const list = props.items as Array<{ id: string }>
+        const cols = props.compact ? 1 : 4
+        const gap = props.compact ? 8 : 12
+        const cardWidth = props.minCardWidth || 220
+        const rowHeight = props.compact ? 112 : (cardWidth - 2) * (props.aspectRatio || 1.25) + 2
+        const rowCount = Math.ceil(list.length / cols)
+        return {
+          columns: cols,
+          rowHeight,
+          cardWidth,
+          gap,
+          scrollMargin: 0,
+          totalHeight: Math.max(0, rowCount * (rowHeight + gap) - gap),
+          hostWidth: cols * cardWidth + Math.max(0, cols - 1) * gap,
+          rowCount,
+          itemCount: list.length
+        }
+      }
+      const getIndicesInRect = (rect: {
+        left: number
+        top: number
+        right: number
+        bottom: number
+      }) => {
+        const m = getLayoutMetrics()
+        if (!m.itemCount) return []
+        const x0 = Math.min(rect.left, rect.right)
+        const x1 = Math.max(rect.left, rect.right)
+        const y0 = Math.min(rect.top, rect.bottom)
+        const y1 = Math.max(rect.top, rect.bottom)
+        const rowPitch = m.rowHeight + m.gap
+        const colPitch = m.cardWidth + m.gap
+        const startRow = Math.max(0, Math.floor(y0 / rowPitch))
+        const endRow = Math.min(m.rowCount - 1, Math.floor(y1 / rowPitch))
+        const startCol = Math.max(0, Math.floor(x0 / colPitch))
+        const endCol = Math.min(m.columns - 1, Math.floor(x1 / colPitch))
+        const out: number[] = []
+        for (let r = startRow; r <= endRow; r++) {
+          const top = r * rowPitch
+          if (top + m.rowHeight < y0 || top > y1) continue
+          for (let c = startCol; c <= endCol; c++) {
+            const idx = r * m.columns + c
+            if (idx >= m.itemCount) break
+            const left = c * colPitch
+            if (left + m.cardWidth < x0 || left > x1) continue
+            out.push(idx)
+          }
+        }
+        return out
+      }
+      expose({ scrollToIndex() {}, getLayoutMetrics, getIndicesInRect })
       return () => {
         const list = props.items as Array<{ id: string }>
         const rendered = list.slice(0, Math.min(list.length, 40))
