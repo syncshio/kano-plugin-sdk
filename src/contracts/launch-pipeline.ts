@@ -208,6 +208,7 @@ export interface PythonDependencyRequest {
     exclude?: string[]
     disabled_suffix?: string
   }>
+  packages?: string[]
   constraints?: string[]
   overrides?: string[]
   gpu_vendors?: string[]

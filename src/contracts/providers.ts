@@ -14,6 +14,8 @@ export interface PythonDependencySpec {
     exclude?: string[]
     disabled_suffix?: string
   }>
+  /** Explicit PEP 508 package requirements managed outside requirements files. */
+  packages?: string[]
 }
 
 export interface LaunchProvider {
