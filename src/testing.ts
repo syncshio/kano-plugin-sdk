@@ -1206,7 +1206,8 @@ export function createMockPluginApi(options: MockPluginApiOptions = {}): MockPlu
       start: async () => undefined,
       stop: async () => undefined,
       restart: async () => undefined,
-      openTab: async () => undefined
+      openTab: async () => undefined,
+      executeWebviewScript: async () => undefined as never
     },
     launch: {
       ...pureLaunchHelpers,
@@ -1525,6 +1526,8 @@ export function createMockAppPluginApi(
     pluginId: app.pluginId,
     getInstance: () => app,
     switchTab: () => undefined,
+    executeWebviewScript: (script, scriptOptions) =>
+      handle.api.apps.executeWebviewScript(app.id, script, scriptOptions),
     getParams: () => app.params,
     async setParam(key, value) {
       app.params[key] = value

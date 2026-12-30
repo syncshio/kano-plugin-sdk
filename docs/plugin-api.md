@@ -82,6 +82,7 @@ export default definePlugin({
 | `getRuntime(appId)`                               | `(appId: string) => LaunchSessionState`                         | 读取应用运行会话状态快照；**仅限本插件拥有的应用**                                                                               |
 | `start(appId)` / `stop(appId)` / `restart(appId)` | `(appId: string) => Promise<void>`                              | 启动、停止或重启指定应用                                                                                                         |
 | `openTab(appId, target)`                          | `(appId: string, target: string) => Promise<void>`              | 打开指定应用的目标页签（支持宿主内置 ID、本插件局部页签 ID 或完整 `pluginId:tabId`）                                             |
+| `executeWebviewScript(appId, script, options?)`   | `<T>(appId: string, script: string, options?) => Promise<T>`    | 在指定运行中应用的内嵌 WebUI 中执行脚本（默认自动切到 `webview` 页签并等待页面就绪）；**仅限本插件拥有的应用**                   |
 
 #### `api.app` (`PluginBoundApp`，仅 `AppPluginApi`)
 
@@ -90,7 +91,7 @@ export default definePlugin({
 - `id: string`、`pluginId: string`
 - `getInstance(): AppInstance | PublicAppInstance | undefined`（跨插件访问时为脱敏后的 `PublicAppInstance`）
 - `switchTab(tabId: string): void`
-- `getParams()`、`setParam(key, value)`、`getRuntime()`（仅当该应用属于当前插件时可用）
+- `executeWebviewScript(script, options?)`、`getParams()`、`setParam(key, value)`、`getRuntime()`（仅当该应用属于当前插件时可用）
 - `start()`、`stop()`、`restart()`
 
 ---

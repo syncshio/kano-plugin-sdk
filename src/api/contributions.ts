@@ -154,11 +154,25 @@ export interface PluginContributeApi {
   recipe(recipe: InstallRecipe): PluginSubscriptionToken
 }
 
+export interface PluginWebviewScriptOptions {
+  /** Switch to the application's WebUI tab and ensure the guest page is loaded before evaluation (default: true). */
+  openTab?: boolean
+  /** Evaluate the script as if triggered by a user gesture inside Chromium (default: false). */
+  userGesture?: boolean
+  /** Maximum time in milliseconds to wait for the WebUI guest to become ready and finish evaluation (default: 20_000). */
+  timeoutMs?: number
+}
+
 export interface PluginAppsApi {
   start(appId: string): Promise<void>
   stop(appId: string): Promise<void>
   restart(appId: string): Promise<void>
   openTab(appId: string, target: string): Promise<void>
+  executeWebviewScript<T = unknown>(
+    appId: string,
+    script: string,
+    options?: PluginWebviewScriptOptions
+  ): Promise<T>
   list(): readonly AppInstance[]
   list(pluginId: string): readonly PublicAppInstance[]
   getParams(appId: string): Record<string, unknown>
@@ -171,6 +185,10 @@ export interface PluginBoundApp {
   readonly pluginId: string
   getInstance(): AppInstance | PublicAppInstance | undefined
   switchTab(tabId: string): void
+  executeWebviewScript<T = unknown>(
+    script: string,
+    options?: PluginWebviewScriptOptions
+  ): Promise<T>
   getParams(): Record<string, unknown>
   setParam(key: string, value: unknown): Promise<void>
   getRuntime(): LaunchSessionState
